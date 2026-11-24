@@ -204,7 +204,7 @@ RUN bash -c 'set -e; \
 WORKDIR $HOME/devel 
 RUN --mount=type=ssh git clone git@gitlab.com:AIR-TEAM/minithex-cntrl-python-scripts.git
 WORKDIR $HOME/devel/minithex-cntrl-python-scripts/
-RUN git checkout autoassess_gz_classic
+RUN git checkout NDT_1.0
 WORKDIR $HOME/devel
 
 # Install pip and matplotlib
@@ -255,7 +255,8 @@ RUN --mount=type=ssh bash -c ' \
 RUN --mount=type=ssh bash -c ' \
     mkdir -p $HOME/devel && \
     cd $HOME/devel && \
-    git clone git@github.com:CroboticSolutions/minithex_react_gui.git'
+    git clone git@github.com:CroboticSolutions/minithex_react_gui.git && \
+    git -C minithex_react_gui checkout --detach bb981a50e7ef4d666673b104f3c0d28942db978c'
 
 # Install npm dependencies for minithex_react_gui
 RUN --mount=type=ssh bash -c ' \

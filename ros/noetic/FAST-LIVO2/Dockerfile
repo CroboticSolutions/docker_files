@@ -126,7 +126,8 @@ RUN --mount=type=ssh,id=default \
 # Custom FAST-LIVO2 
 RUN --mount=type=ssh \
     bash -c 'if [ "$BUILD_SLAM" = "true" ]; then \
-    git clone git@github.com:CroboticSolutions/FAST-LIVO2.git; \
+    git clone git@github.com:CroboticSolutions/FAST-LIVO2.git && \
+    git -C FAST-LIVO2 checkout NDT_1.0; \
   fi'
 
 # Build workspace

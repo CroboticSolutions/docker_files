@@ -10,7 +10,7 @@ windows:
       panes:
         # Pane 1: Launch ROS lab contact NDT
         - roslaunch:
-            - roslaunch genom_ros_ctl slam_contact_ndt.launch
+            - __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia roslaunch genom_ros_ctl slam_contact_ndt.launch
         # Pane 2: Launch NDT demo script
         - ndt_demo:
             - cd ~/devel/minithex-cntrl-python-scripts/sh
@@ -28,3 +28,7 @@ windows:
         - ros_gui_bridge:
             - sleep 25
             - roslaunch ros_gui_bridge bridge.launch
+        # Pane 6: Export live LiDAR point cloud for React GUI
+        - lidar_exporter:
+            - sleep 30
+            - python3 /root/catkin_ws/src/ros_gui_bridge/scripts/ros_cloud_to_ply.py

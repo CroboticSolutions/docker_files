@@ -9,11 +9,13 @@ services:
       - DISPLAY=${DISPLAY}
       - SSH_AUTH_SOCK=/ssh-agent
       - TERM=xterm-256color
+      - XAUTHORITY=/tmp/host.Xauthority
     volumes:
       - /dev:/dev
-      - /tmp/.x11-unix:/tmp/.x11-unix
+      - /tmp/.X11-unix:/tmp/.X11-unix
       - ${HOME}/.ssh/ssh_auth_sock:/ssh-agent
       - ~/.ssh:/root/.ssh
+      - ${XAUTHORITY:?Set XAUTHORITY on the host}:/tmp/host.Xauthority:ro
     deploy:
       resources:
         reservations:
@@ -34,11 +36,15 @@ services:
       - DISPLAY=${DISPLAY}
       - SSH_AUTH_SOCK=/ssh-agent
       - TERM=xterm-256color
+      - XAUTHORITY=/tmp/host.Xauthority
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
     volumes:
       - /dev:/dev
-      - /tmp/.x11-unix:/tmp/.x11-unix
+      - /tmp/.X11-unix:/tmp/.X11-unix
       - ${HOME}/.ssh/ssh_auth_sock:/ssh-agent
       - ~/.ssh:/root/.ssh
+      - ${XAUTHORITY:?Set XAUTHORITY on the host}:/tmp/host.Xauthority:ro
     deploy:
       resources:
         reservations:

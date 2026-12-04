@@ -1,8 +1,10 @@
 # ROS 2 Humble digital-twin image: Dobot CR5AF + Realman ECO63 in Gazebo Fortress (Gazebo Sim 6),
-# driven through MoveIt 2. Humble counterpart of ../data_collection_digital_twin (Jazzy).
+# driven through MoveIt 2 and arm_api2. Humble counterpart of ../data_collection_digital_twin (Jazzy).
 #
 # Runs as root, workspace in /root/arms_ws (same convention as the other arm images).
 # Pinned commits:
+#   arm_api2             humble  (Humble MoveIt API: .h headers, old moveit_servo)
+#   arm_api2_msgs        main    (no humble branch; has every msg/srv/action arm_api2 humble uses)
 #   DOBOT_6Axis_ROS2_V4  CroboticSolutions fork, humble  (cra_description incl. cr5af, cr5af_moveit,
 #                                                        dobot_gazebo, dobot_moveit, dobot_bringup_v4 driver)
 #   ros2_rm_robot        RealManRobot, humble            (rm_description, rm_eco63_config, rm_gazebo, rm_driver)
@@ -10,6 +12,10 @@
 FROM ros:humble-ros-base
 
 # Pinned refs. To update, change the SHA (and branch, if it moved) and rebuild.
+ARG ARM_API2_BRANCH=humble
+ARG ARM_API2_REF=48dd53ebdc0d3f7ac9a4159dbd346a1b3023565e
+ARG ARM_API2_MSGS_BRANCH=main
+ARG ARM_API2_MSGS_REF=add271597d2b6b92bf4fa559e7b8fa9a65e5f8ad
 ARG DOBOT_BRANCH=humble
 ARG DOBOT_REF=df0815ccd21a9d1c796dc1fc277dd8c5419540e1
 ARG REALMAN_BRANCH=humble
@@ -55,17 +61,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-rosbag2 ros-humble-rosbag2-storage-mcap ros-humble-foxglove-bridge \
     && rm -rf /var/lib/apt/lists/*
 
-# --- Workspace: vendor packages at pinned commits --------------------------
+# --- Workspace: arm_api2 + vendor packages at pinned commits ---------------
 WORKDIR /root/arms_ws/src
 RUN clone() { git clone -q -b "$2" "$1" "$3" && git -C "$3" checkout -q "$4"; } \
+    && clone https://github.com/CroboticSolutions/arm_api2.git            "${ARM_API2_BRANCH}"      arm_api2            "${ARM_API2_REF}" \
+    && clone https://github.com/CroboticSolutions/arm_api2_msgs.git       "${ARM_API2_MSGS_BRANCH}" arm_api2_msgs       "${ARM_API2_MSGS_REF}" \
     && clone https://github.com/CroboticSolutions/DOBOT_6Axis_ROS2_V4.git "${DOBOT_BRANCH}"   DOBOT_6Axis_ROS2_V4 "${DOBOT_REF}" \
     && clone https://github.com/RealManRobot/ros2_rm_robot.git           "${REALMAN_BRANCH}" ros2_rm_robot       "${REALMAN_REF}"
+
+# arm_api2 humble uses yaml-cpp (YAML::LoadFile) but never finds or links it; it only linked
+# when MoveIt was built from source. With the binary MoveIt the link fails, so add it here.
+# Plain target_link_libraries signature, to match ament_target_dependencies. Drop this once
+# the humble branch links yaml-cpp itself.
+RUN printf '\n# added by docker: link yaml-cpp\nfind_package(yaml-cpp REQUIRED)\ntarget_link_libraries(moveit2_iface yaml-cpp)\n' \
+        >> arm_api2/CMakeLists.txt
 
 WORKDIR /root/arms_ws
 # Skipped rosdep keys (rosdep exits 1 on any failure, even with -r):
 #   warehouse_ros_mongo  rm_gazebo exec_depend, not released for Humble (MoveIt state DB, unused here)
 #   message_generation   ROS 1 leftover in dobot_bringup_v4/package.xml
 RUN apt-https && apt-get update \
+    && apt-get install -y --no-install-recommends libyaml-cpp-dev \
     && rosdep update --rosdistro ${ROS_DISTRO} \
     && rosdep install --from-paths src --ignore-src -r -y --rosdistro ${ROS_DISTRO} \
         --skip-keys "warehouse_ros_mongo message_generation" \

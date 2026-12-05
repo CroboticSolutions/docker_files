@@ -263,8 +263,7 @@ RUN --mount=type=ssh bash -c ' \
     export NVM_DIR="$HOME/.nvm" && \
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
     cd $HOME/devel/minithex_react_gui && \
-    npm install && \
-    npm install three@0.152.0 @react-three/fiber@8 @react-three/drei@8'
+    npm ci'
 
 # Clone webrtc_test
 RUN --mount=type=ssh bash -c ' \

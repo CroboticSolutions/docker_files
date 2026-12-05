@@ -36,6 +36,7 @@ RUN apt-get update &&  apt-get install -q -y \
     libboost-dev \
     sudo \
     nano \
+    mesa-utils \
     net-tools \
     tmux \
     wget \

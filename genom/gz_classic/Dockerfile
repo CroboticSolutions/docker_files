@@ -45,6 +45,7 @@ RUN apt-get update &&  apt-get install -q -y \
     pax \
     sudo \
     nano \
+    mesa-utils \
     net-tools \
     tmux \
     tmuxinator \

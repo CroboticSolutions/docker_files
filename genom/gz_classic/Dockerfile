@@ -218,7 +218,7 @@ COPY ./scripts/setup_catkin_ws.sh $HOME/scripts/setup_catkin_ws.sh
 RUN chmod +x $HOME/scripts/setup_catkin_ws.sh
 RUN bash -c 'if [ "$SETUP_CATKIN" = "true" ]; then \
     source /root/openrobots/etc/ros/setup.bash && \
-    bash $HOME/scripts/setup_catkin_ws.sh \
+    bash $HOME/scripts/setup_catkin_ws.sh; \
   else \
     echo "Skipping catkin_ws setup"; \
   fi'
@@ -256,8 +256,7 @@ RUN --mount=type=ssh bash -c ' \
 RUN --mount=type=ssh bash -c ' \
     mkdir -p $HOME/devel && \
     cd $HOME/devel && \
-    git clone git@github.com:CroboticSolutions/minithex_react_gui.git && \
-    git -C minithex_react_gui checkout --detach bb981a50e7ef4d666673b104f3c0d28942db978c'
+    git clone --branch NDT_1.0 git@github.com:CroboticSolutions/minithex_react_gui.git'
 
 # Install npm dependencies for minithex_react_gui
 RUN --mount=type=ssh bash -c ' \

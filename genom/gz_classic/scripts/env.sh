@@ -1,6 +1,5 @@
-# Init path
+# Initialise environment without overwriting existing PATH
 export HOME=/root
-export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/openrobots/bin:$HOME/openrobots/sbin
 
 # Set env variables
 export PYTHONPATH=$PYTHONPATH:$HOME/openrobots/lib/python3.10/site-packages

@@ -1,57 +1,73 @@
 
+x-simulation-common: &simulation-common
+  privileged: true
+  network_mode: host
+
+  environment:
+    DISPLAY: ${DISPLAY}
+    TERM: xterm-256color
+    XAUTHORITY: /tmp/host.Xauthority
+    __NV_PRIME_RENDER_OFFLOAD: "1"
+    __GLX_VENDOR_LIBRARY_NAME: nvidia
+
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+  stdin_open: true
+  tty: true
+  command: /bin/bash
+
 services:
+
   genom_gz_classic:
+    <<: *simulation-common
+
     image: genom_img:gz_classic_react
-    container_name: genom_gz_classic_react_cont
-    privileged: true
-    network_mode: host
-    environment:
-      - DISPLAY=${DISPLAY}
-      - SSH_AUTH_SOCK=/ssh-agent
-      - TERM=xterm-256color
-      - XAUTHORITY=/tmp/host.Xauthority
+    container_name: genom_gz_classic_hostsrc_cont
+
     volumes:
+      # Host device and graphical access
       - /dev:/dev
       - /tmp/.X11-unix:/tmp/.X11-unix
-      - ${HOME}/.ssh/ssh_auth_sock:/ssh-agent
-      - ~/.ssh:/root/.ssh
-      - ${XAUTHORITY:?Set XAUTHORITY on the host}:/tmp/host.Xauthority:ro
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    stdin_open: true
-    tty: true
-    command: /bin/bash
+      - ${XAUTHORITY:?Set XAUTHORITY}:/tmp/host.Xauthority:ro
+
+      # High-level controller
+      - ${AUTOPILOT_NDT_ROOT:?Set project root}/genom_ros_ctl:/root/catkin_ws/src/genom_ros_ctl
+
+      # ROS-GUI bridge and LiDAR exporter
+      - ${AUTOPILOT_NDT_ROOT}/ros_gui_bridge:/root/catkin_ws/src/ros_gui_bridge
+
+      # Gazebo models, worlds and startup scripts
+      - ${AUTOPILOT_NDT_ROOT}/minithex-cntrl-python-scripts:/root/devel/minithex-cntrl-python-scripts
+
+      # React frontend
+      - ${AUTOPILOT_NDT_ROOT}/minithex_react_gui:/root/devel/minithex_react_gui
+
+      # Independent storage for Node.js dependencies
+      - react_node_modules:/root/devel/minithex_react_gui/node_modules
+
+      # Tmuxinator startup configuration
+      - ${AUTOPILOT_NDT_ROOT}/docker_files/genom/gz_classic/scripts/sim_minithex_demo.yml:/root/.tmuxinator/sim_minithex_demo.yml:ro
 
   ros_slam_noetic:
+    <<: *simulation-common
+
     image: ros_slam_img:noetic
-    container_name: ros_slam_noetic_cont
-    privileged: true
-    network_mode: host
-    environment:
-      - DISPLAY=${DISPLAY}
-      - SSH_AUTH_SOCK=/ssh-agent
-      - TERM=xterm-256color
-      - XAUTHORITY=/tmp/host.Xauthority
-      - __NV_PRIME_RENDER_OFFLOAD=1
-      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+    container_name: ros_slam_noetic_hostsrc_cont
+
     volumes:
+      # Host device and graphical access
       - /dev:/dev
       - /tmp/.X11-unix:/tmp/.X11-unix
-      - ${HOME}/.ssh/ssh_auth_sock:/ssh-agent
-      - ~/.ssh:/root/.ssh
-      - ${XAUTHORITY:?Set XAUTHORITY on the host}:/tmp/host.Xauthority:ro
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    stdin_open: true
-    tty: true
-    command: /bin/bash
+      - ${XAUTHORITY:?Set XAUTHORITY}:/tmp/host.Xauthority:ro
+
+      # FAST-LIVO2 source code
+      - ${AUTOPILOT_NDT_ROOT:?Set project root}/FAST-LIVO2:/root/catkin_ws/src/FAST-LIVO2
+
+volumes:
+  react_node_modules:

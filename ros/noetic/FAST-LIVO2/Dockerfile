@@ -75,22 +75,9 @@ RUN bash -c "source /opt/ros/noetic/setup.bash; catkin_init_workspace"
 RUN echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc
 RUN echo "source /root/catkin_ws/devel/setup.bash" >> ~/.bashrc 
 
-# Install SLAM dependencies (conditional)
+# Install SLAM dependencies using system OpenCV
 RUN bash -c 'if [ "$BUILD_SLAM" = "true" ]; then \
-    apt-get install -y libpcl-dev libeigen3-dev; \
-  fi'
-
-# Build OpenCV 4.x (conditional for SLAM)
-RUN bash -c 'if [ "$BUILD_SLAM" = "true" ]; then \
-    cd /root && \
-    git clone https://github.com/opencv/opencv.git && \
-    cd opencv && \ 
-    git checkout 4.3.0 && \
-    mkdir -p build && cd build && \
-    cmake .. && \
-    cmake --build . -j$(nproc) && \
-    make install && \
-    cd /root && rm -rf opencv; \
+    apt-get install -y libpcl-dev libeigen3-dev libopencv-dev; \
   fi'
 
 # Build Sophus library (conditional for SLAM)
@@ -131,9 +118,15 @@ RUN --mount=type=ssh \
     git -C FAST-LIVO2 checkout NDT_1.0; \
   fi'
 
-# Build workspace
+# Build workspace using system OpenCV
 WORKDIR /root/catkin_ws
-RUN bash -c "source /opt/ros/noetic/setup.bash; catkin build"
+
+RUN bash -c 'source /opt/ros/noetic/setup.bash && \
+    if [ "$BUILD_SLAM" = "true" ]; then \
+        catkin config --append-args --cmake-args \
+            -DOpenCV_DIR=/usr/lib/x86_64-linux-gnu/cmake/opencv4 || exit 1; \
+    fi && \
+    catkin build'
 
 
 WORKDIR /root

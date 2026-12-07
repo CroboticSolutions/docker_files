@@ -1,6 +1,6 @@
 # DemoMotion: cijeli stack u jednom kontejneru
 
-Za računala s Piperom, Orbbec Femto Boltom i NVIDIA GPU-om (RTX 50xx radi, torch je cu128).
+Za računala s Piperom, Orbbec Gemini kamerom i NVIDIA GPU-om (RTX 50xx radi, torch je cu128).
 U kontejneru rade GUI (:8080), debug konzola (:8091), dash bridge (:9094) i WebRTC (:8181, :8182).
 GUI sam pokreće driver, MoveIt, arm_api2, kameru, SAM2, WiLoR i MegaPose.
 

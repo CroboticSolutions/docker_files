@@ -1,4 +1,4 @@
-# Efektivno py_global okruženje razvojnog kontejnera (venv + /usr/local + ~/.local), 2026-10-19.
+# Efektivno py_global okruženje razvojnog kontejnera (venv + /usr/local + ~/.local), 2026-12-07.
 # Instalira se s --no-deps: točno ovaj skup, bez resolvera. torch je u torch.txt, git paketi u py_global.git.txt.
 # Regeneracija: scripts/freeze_py_global.py (upute u skripti).
 absl-py==2.4.0
@@ -48,6 +48,7 @@ diffusers==0.35.2
 dill==0.4.0
 dnspython==2.8.0
 draccus==0.10.0
+EAIK==1.2.2
 einops==0.8.1
 evdev==1.9.2
 executing==2.2.1
@@ -168,6 +169,7 @@ pypdf==6.16.2
 pyquaternion==0.9.9
 pyrealsense2==2.58.4.10922
 pyrender==0.1.45
+pyribbit==0.1.47
 pyrootutils==1.0.4
 pyserial==3.5
 PySocks==1.7.1
@@ -229,6 +231,7 @@ typing-inspect==0.9.0
 typing-inspection==0.4.2
 tzdata==2025.3
 ultralytics==8.1.34
+urchin==0.0.31
 urllib3==2.6.3
 uvicorn==0.42.0
 uvloop==0.22.1

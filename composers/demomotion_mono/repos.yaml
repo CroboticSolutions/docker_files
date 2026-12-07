@@ -1,6 +1,6 @@
 # Koji kod ulazi u image (format za vcstool).
 # version je GRANA: svaki build uzme njen vrh. Na praćenu granu pushaj samo kod koji radi.
-# Stanje razvojnog kontejnera 2026-10-19 (svi repoi čisti i pushani).
+# Repoi iz razvojnog kontejnera 2026-12-07, image prati main (feature grane ulaze tek nakon mergea).
 #
 # Nije ovdje:
 #   third_party/sam2  upstream, fiksiran na commit u Dockerfileu (SAM2_COMMIT)
@@ -65,14 +65,26 @@ repositories:
     type: git
     url: git@github.com:CroboticSolutions/arm_api2.git
     version: main
+  robots/arm_ik:
+    type: git
+    url: git@github.com:CroboticSolutions/arm_ik.git
+    version: main
   robots/arm_api2_msgs:
     type: git
     url: git@github.com:CroboticSolutions/arm_api2_msgs.git
     version: main
+  robots/fanuc_arcmate100ic:
+    type: git
+    url: git@github.com:CroboticSolutions/fanuc_arcmate100ic.git
+    version: main
   robots/fanuc_description:
     type: git
     url: git@github.com:CroboticSolutions/fanuc_description.git
-    version: apirsic/devel
+    version: main
+  robots/neura_lara8:
+    type: git
+    url: git@github.com:CroboticSolutions/neura_lara8.git
+    version: main
   robots/piper_ros:
     type: git
     url: git@github.com:CroboticSolutions/piper_ros.git
@@ -80,6 +92,10 @@ repositories:
   robots/ros2_fanuc_interface:
     type: git
     url: git@github.com:CroboticSolutions/ros2_fanuc_interface.git
+    version: main
+  robots/ur_weld_bringup:
+    type: git
+    url: git@github.com:CroboticSolutions/ur_weld_bringup.git
     version: main
   robots/seam_ros2_pkg:
     type: git

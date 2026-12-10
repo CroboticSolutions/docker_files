@@ -8,6 +8,9 @@ set -eo pipefail
 # ROS setup skripte čitaju nepostavljene varijable
 source /opt/ros/jazzy/setup.bash
 . /root/arms_ws/setup_ros_domain.sh
+# UDP bufferi za velike DDS poruke (slike, oblaci) i usbfs za Gemini: kontejner je
+# privilegiran i piše ravno u kernel hosta (samo podiže vrijednosti, nakon reboota hosta ponovno)
+. /root/arms_ws/apply_dds_sysctl.sh
 source /root/arms_ws/install/setup.bash
 source /root/py_global/bin/activate
 

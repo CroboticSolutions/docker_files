@@ -42,6 +42,9 @@ services:
       # postav iz demomotion_calibration: .env, inače ime računala (demomotion.sh up)
       DEMOMOTION_CALIBRATION_SET: ${DEMOMOTION_CALIBRATION_SET:-}
       DEMOMOTION_HOSTNAME: ${DEMOMOTION_HOSTNAME:-}
+      # NEURA LARA 8 (pravi robot): serijski broj iz NEURA GUI-ja (Info), samo brojčani dio
+      LARA8_SERIAL_NUMBER: ${LARA8_SERIAL_NUMBER:-0}
+      LARA8_USE_MOCK: ${LARA8_USE_MOCK:-false}
       # SSH agent hosta (demomotion.sh up ga linka): klon/pull/push demomotion_calibration
       SSH_AUTH_SOCK: /ssh-agent
     volumes:
@@ -54,6 +57,13 @@ services:
       - ${DEMOMOTION_DATA}/bags:/root/bags
       - ${DEMOMOTION_DATA}/diagnostics:/root/arms_ws/diagnostics
       - ${DEMOMOTION_DATA}/block_groups:/root/arm_perception/block_groups
+      - ${DEMOMOTION_DATA}/plan_capsules:/root/arm_perception/plan_capsules              # planovi za replay/exam
+      - ${DEMOMOTION_DATA}/weld_runs:/root/arm_perception/weld_runs                      # zapisi izvedenih šavova
+      - ${DEMOMOTION_DATA}/plan_exams:/root/arm_perception/plan_exams
+      - ${DEMOMOTION_DATA}/plan_tuning:/root/arm_perception/plan_tuning
+      - ${DEMOMOTION_DATA}/registration_exams:/root/arm_perception/registration_exams
+      - ${DEMOMOTION_DATA}/settings:/root/arm_perception/settings                        # welding_presets.json
+      - ${DEMOMOTION_DATA}/digital_twin:/root/digital_twin
       - ${DEMOMOTION_DATA}/logs:/var/log/arm_api2_gui
       - ${DEMOMOTION_DATA}/gui_config:/root/.config/arm_api2_gui                         # debug token
       - ${DEMOMOTION_DATA}/megapose_cache:/root/arms_ws/src/megapose6d/local_data/joblib_cache

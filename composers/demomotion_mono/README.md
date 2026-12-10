@@ -79,6 +79,10 @@ imenom: do prve kalibracije kroz GUI xacro koristi nominalne (CAD) vrijednosti, 
 | `bags/` | `/root/bags` | snimljeni bagovi |
 | `diagnostics/` | `/root/arms_ws/diagnostics` | dijagnostika iz GUI-ja |
 | `logs/` | `/var/log/arm_api2_gui` | launch logovi GUI-ja |
+| `plan_capsules/`, `weld_runs/` | `/root/arm_perception/...` | planovi i zapisi izvedenih šavova |
+| `plan_exams/`, `plan_tuning/`, `registration_exams/` | `/root/arm_perception/...` | replay, exam i tuning rezultati |
+| `settings/` | `/root/arm_perception/settings` | `welding_presets.json` |
+| `digital_twin/` | `/root/digital_twin` | snimke digital twina |
 | `block_groups/`, `gui_config/`, `cache/`, `megapose_cache/` | | ostalo |
 
 ## Koja verzija koda
@@ -90,6 +94,14 @@ Upstream SAM2 je fiksiran na commit (`SAM2_COMMIT` u Dockerfileu).
 Python paketi su zaključani u `requirements/` (izvučeni iz razvojnog kontejnera skriptom
 `scripts/freeze_py_global.py`). Novi paket: dodati ga u razvojni kontejner, regenerirati lock
 i commitati.
+
+## NEURA LARA 8
+
+`neura_driver` (ros2_control plugin za pravi LARA 8) treba NEURA C++ SDK. Build ga skine s fiksnog
+commita javnog repoa (`neura_lara8/scripts/fetch_neura_sdk.sh`, sha256) u `/opt/neura_sdk`; bez njega
+build pada. Za pravi robot u `.env` postavi `LARA8_SERIAL_NUMBER` (NEURA GUI, Info). Računalo mora
+biti u `192.168.2.x` (kontroler je `192.168.2.13`), a na privjesku uključen external mode.
+Kontejner je na mreži hosta, pa vrijedi mrežna postavka hosta.
 
 ## Ograničenja prve verzije
 

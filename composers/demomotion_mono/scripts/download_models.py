@@ -13,6 +13,7 @@ zabranjuje redistribuciju. Vidi README.md, "Modeli".
 import hashlib
 import shutil
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -81,10 +82,25 @@ def download(url, dest):
         while chunk := resp.read(1 << 20):
             out.write(chunk)
             done += len(chunk)
-            if total:
-                print(f"\r    {done >> 20}/{total >> 20} MB", end="", flush=True)
-    print()
+            if total and (done >> 20) % 100 == 0 and len(chunk) and (done - len(chunk)) >> 20 != done >> 20:
+                print(f"    {done >> 20}/{total >> 20} MB", flush=True)
     return tmp
+
+
+# Prolazni DNS/mrežni ispad ne smije srušiti build od nekoliko sati (2026-12-07: DNS za
+# dl.fbaipublicfiles.com i huggingface.co pao na par minuta usred builda).
+RETRY_WAIT_S = (10, 30, 90)
+
+
+def download_retry(url, dest, rel):
+    for attempt, wait in enumerate((*RETRY_WAIT_S, None), start=1):
+        try:
+            return download(url, dest)
+        except OSError as exc:
+            if wait is None:
+                raise
+            print(f"  ...  {rel}: pokušaj {attempt} nije uspio ({exc}), ponovno za {wait} s", flush=True)
+            time.sleep(wait)
 
 
 def main():
@@ -100,7 +116,7 @@ def main():
         print(f"  ...  {rel}")
         dest.parent.mkdir(parents=True, exist_ok=True)
         try:
-            tmp = download(url, dest)
+            tmp = download_retry(url, dest, rel)
         except OSError as exc:
             print(f"  NE   {rel}: {exc}")
             failed.append(rel)

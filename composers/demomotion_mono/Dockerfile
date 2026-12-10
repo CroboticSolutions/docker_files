@@ -115,7 +115,6 @@ RUN for f in /usr/lib/python3/dist-packages/matplotlib-*-nspkg.pth; do \
     done; true
 
 WORKDIR /root/arms_ws
-COPY config/cyclonedds_localhost.xml config/setup_ros_domain.sh /root/arms_ws/
 
 # ---------------------------------------------------------------- python
 FROM base AS python
@@ -208,6 +207,15 @@ RUN git -c advice.detachedHead=false clone -q --depth 1 -b ${EIPSCANNER_VERSION}
     cmake --build /tmp/eipscanner/build -j"$(nproc)" && \
     cmake --install /tmp/eipscanner/build
 
+# ---------------------------------------------------------------- neurasdk
+# NEURA C++ SDK za pravi LARA 8 (neura_driver: servoJ preko neura_cpp_api). NEURA ga ne
+# objavljuje; skripta iz neura_lara8 skida .deb-ove s fiksnog commita javnog repoa, provjerava
+# sha256 i raspakira ih u /opt/neura_sdk (bez instalacije: Fast-DDS 2.12 ne smije zamijeniti
+# ROS-ov). Ovisi samo o skripti, pa ostaje u cacheu dok se ona ne promijeni. Pad = build pada.
+FROM base AS neurasdk
+COPY --from=sources /root/arms_ws/src/robots/neura_lara8/scripts/fetch_neura_sdk.sh /tmp/fetch_neura_sdk.sh
+RUN bash /tmp/fetch_neura_sdk.sh /opt/neura_sdk && rm -rf /opt/neura_sdk/debs
+
 # ---------------------------------------------------------------- pkgxml
 # Samo package.xml i *_IGNORE markeri. COPY u deps ide po sadržaju, pa rosdep
 # ostaje u cacheu dok god se ovisnosti paketa ne promijene.
@@ -230,6 +238,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     (PATH=/usr/sbin:/usr/bin:/sbin:/bin rosdep install --from-paths /tmp/pkgxml/src --ignore-src -y -r \
        --rosdistro ${ROS_DISTRO} --skip-keys "${ROSDEP_SKIP_KEYS}" || \
      echo "rosdep: dio ovisnosti nije instaliran (vidi gore); ako colcon padne, dodaj ih u apt listu")
+# Runtime ovisnosti GUI-ja koje nijedan package.xml ne navodi: observability_node pokreće
+# greenwave_monitor i diagnostic_aggregator kao child procese i prepoznaje FFMPEG pakete.
+# Ovdje, ne u base: promjena base liste ponovno kompajlira pytorch3d.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+      ros-${ROS_DISTRO}-greenwave-monitor ros-${ROS_DISTRO}-diagnostic-aggregator \
+      ros-${ROS_DISTRO}-ffmpeg-image-transport-msgs
 
 # ---------------------------------------------------------------- build
 FROM deps AS build
@@ -241,6 +257,7 @@ ARG COLCON_WORKERS=2
 ARG COLCON_MAKE_JOBS=2
 COPY --from=sources /root/arms_ws/src /root/arms_ws/src
 COPY --from=sources /root/arms_ws/VERSIONS.yaml /root/arms_ws/repos.yaml /root/arms_ws/
+COPY --from=neurasdk /opt/neura_sdk /opt/neura_sdk
 
 # C++ (colcon, pym3t, mycpp) ide kroz ccache u cache mountu: novi klon ima nove
 # mtimeove, ali nepromijenjeni paketi (Orbbec, depthai...) se ne kompajliraju ponovno.
@@ -255,7 +272,10 @@ RUN --mount=type=cache,target=/root/.ccache \
     colcon build --symlink-install --base-paths src --parallel-workers ${COLCON_WORKERS} \
       --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
       --event-handlers console_cohesion+ && \
-    rm -rf log && (ccache -s || true)
+    rm -rf log && (ccache -s || true) && \
+    # bez SDK-a se neura_driver tiho builda prazan (samo CMake upozorenje): pravi LARA 8 ne bi radio
+    { test -f install/neura_driver/lib/libneura_driver.so || \
+      { echo "neura_driver plugin nije izgrađen (NEURA SDK u /opt/neura_sdk?)" >&2; exit 1; }; }
 
 # SAM2 kao biblioteka u py_global (editable, kao u razvojnom kontejneru)
 RUN --mount=type=cache,target=/root/.cache/pip \
@@ -309,26 +329,33 @@ RUN W=/root/arms_ws/src/perception/WiLoR && \
 
 # Mjesta za volumene s podacima (compose), da postoje i bez njih
 RUN mkdir -p /root/.ros/calibration /root/calibration /root/bags /root/arms_ws/diagnostics \
-             /root/arm_perception/block_groups /var/log/arm_api2_gui /root/.config/arm_api2_gui && \
+             /root/arm_perception/block_groups /root/arm_perception/plan_capsules \
+             /root/arm_perception/weld_runs /root/arm_perception/plan_exams /root/arm_perception/plan_tuning \
+             /root/arm_perception/registration_exams /root/arm_perception/settings /root/digital_twin \
+             /var/log/arm_api2_gui /root/.config/arm_api2_gui && \
     touch /root/arms_ws/diagnostics/COLCON_IGNORE
 
 # GitHub host ključ za demomotion_calibration (klon/pull/push u kontejneru preko SSH agenta hosta)
 RUN mkdir -p -m 0700 /root/.ssh && \
     ssh-keyscan -t ed25519,rsa,ecdsa github.com > /root/.ssh/known_hosts 2>/dev/null
 
+# DDS/sysctl tek u finalnom stageu: u base bi svaka izmjena ponovno kompajlirala pytorch3d
+COPY config/cyclonedds_localhost.xml config/setup_ros_domain.sh config/apply_dds_sysctl.sh /root/arms_ws/
 COPY config/tmuxinator_gui_stack.yml /root/.tmuxinator/gui_stack.yml
 COPY scripts/entrypoint.sh scripts/healthcheck.sh scripts/calibration_env.sh scripts/save_calibration.sh /opt/demomotion/
 RUN chmod +x /opt/demomotion/*.sh && \
     printf '%s\n' \
       'source /opt/ros/jazzy/setup.bash' \
       '. /root/arms_ws/setup_ros_domain.sh' \
+      '. /root/arms_ws/apply_dds_sysctl.sh' \
       'source /root/arms_ws/install/setup.bash' \
       'source /root/py_global/bin/activate' \
       'source /opt/demomotion/calibration_env.sh' >> /root/.bashrc
 
 # Monolit: GUI sam pokreće sve lokalno, ne preko docker compose/exec
 ENV GUI_USE_CONTAINERS=0 \
-    ARM_API2_LAUNCH_LOG_DIR=/var/log/arm_api2_gui/launch
+    ARM_API2_LAUNCH_LOG_DIR=/var/log/arm_api2_gui/launch \
+    WELDING_PRESETS_FILE=/root/arm_perception/settings/welding_presets.json
 
 LABEL org.opencontainers.image.title="demomotion" \
       org.opencontainers.image.source="https://github.com/CroboticSolutions/docker_files"

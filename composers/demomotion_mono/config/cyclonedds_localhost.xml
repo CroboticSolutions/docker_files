@@ -21,5 +21,12 @@
         <Peer address="localhost"/>
       </Peers>
     </Discovery>
+    <Internal>
+      <!-- Big frames (1080p bgr8 6 MB, 1280x720 xyzrgb cloud 15 MB) travel as
+           ~1000 UDP datagrams; one lost datagram loses the whole sample. Needs
+           host net.core.rmem_max >= max (apply_dds_sysctl.sh raises it to 64 MB). -->
+      <SocketReceiveBufferSize min="16MB" max="64MB"/>
+      <SocketSendBufferSize min="16MB"/>
+    </Internal>
   </Domain>
 </CycloneDDS>

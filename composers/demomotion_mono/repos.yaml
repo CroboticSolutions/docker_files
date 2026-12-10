@@ -60,7 +60,7 @@ repositories:
   perception/sam_ros2:
     type: git
     url: git@github.com:CroboticSolutions/sam_ros2.git
-    version: preloaded_model
+    version: main
   robots/arm_api2:
     type: git
     url: git@github.com:CroboticSolutions/arm_api2.git

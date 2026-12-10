@@ -90,7 +90,7 @@ case "${1:-}" in
     fi
     # mape za podatke kao korisnik (inače ih Docker napravi kao root)
     mkdir -p "$DEMOMOTION_DATA" 2>/dev/null || { sudo mkdir -p "$DEMOMOTION_DATA" && sudo chown "$USER:" "$DEMOMOTION_DATA"; }
-    mkdir -p "$DEMOMOTION_DATA"/{ros_home,bags,diagnostics,block_groups,logs,gui_config,megapose_cache,cache}
+    mkdir -p "$DEMOMOTION_DATA"/{ros_home,bags,diagnostics,block_groups,logs,gui_config,megapose_cache,cache,plan_capsules,weld_runs,plan_exams,plan_tuning,registration_exams,settings,digital_twin}
     xhost +local:root >/dev/null 2>&1 || true   # RViz iz kontejnera, ako treba
     # SSH agent za kalibracije (klon/pull/push u kontejneru). Socket se mijenja po loginu,
     # pa stalni link koji compose montira (isti trik kao composers/demomotion).
